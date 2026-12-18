@@ -1,0 +1,10 @@
+fastapi==0.168.3
+uvicorn[standard]
+jinja2
+python-multipart
+sqlalchemy>=2,<3
+psycopg[binary]>=3.2,<4
+alembic>=1.13,<2
+argon2-cffi>=23
+segno>=1.6,<2
+httpx>=0.27,<1

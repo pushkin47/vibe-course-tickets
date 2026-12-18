@@ -1,0 +1,16 @@
+{% extends "cabinet/base.html" %}
+{% block title %}Telegram · {{ settings.site_name }}{% endblock %}
+{% block main %}
+<p class="label">{{ org.name }}</p>
+<h1>Уведомления в Telegram</h1>
+<p>Бот присылает сообщение о каждой оплаченной продаже, итоги дня в 21:00 и отвечает на команду <span class="mono">/sales</span>.</p>
+{% if o.telegram_chat_id %}
+  <p class="notice ok">Telegram подключён.</p>
+  <form method="post" action="/cabinet/settings/telegram/off"><button class="btn btn-line" type="submit">Отключить</button></form>
+{% elif o.telegram_link_code and o.code_alive %}
+  <p class="notice">Отправьте боту сервиса сообщение с кодом <b class="mono" style="font-size:22px">{{ o.telegram_link_code }}</b>. Код действует 15 минут.</p>
+  <p class="muted">После этого обновите страницу.</p>
+{% else %}
+  <form method="post" action="/cabinet/settings/telegram"><button class="btn" type="submit">Подключить Telegram</button></form>
+{% endif %}
+{% endblock %}

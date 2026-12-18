@@ -1,0 +1,23 @@
+/* Сканер контролёра: крупно, контрастно, одной рукой. Правила в DESIGN.md, раздел «Сканер». */
+body.scan { min-height: 100vh; display: flex; flex-direction: column; }
+.scan-top { padding: 14px 16px 10px; border-bottom: 2px solid var(--ink); }
+.scan-title { font-weight: 700; font-size: 20px; margin: 2px 0 0; }
+.camera { position: relative; background: var(--ink); color: var(--paper); flex: 1; min-height: 52vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; overflow: hidden; }
+.camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.camera.live .camera-msg, .camera.live #start { display: none; }
+.camera.live::after { content: ""; position: absolute; width: 62vmin; height: 62vmin; border: 3px solid var(--paper); }
+.camera-msg { text-align: center; max-width: 30ch; margin: 0; }
+.manual { padding: 16px; }
+.manual label { font-weight: 600; }
+.manual-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.manual input { font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+.result { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 24px; gap: 8px; color: #fff; z-index: 10; }
+.result.ok { background: var(--ok); }
+.result.bad { background: var(--bad); }
+.result.wait { background: var(--wait); color: var(--ink); }
+.sign { font: 700 96px/1 var(--sans); }
+.result-title { font: 700 44px/1.1 var(--sans); margin: 0; max-width: none; }
+.result-detail { font-size: 22px; margin: 0; max-width: none; }
+.result-actions { display: flex; gap: 12px; margin-top: 24px; }
+.result .btn { background: #fff; color: var(--ink); }
+.result .btn-line { background: transparent; color: inherit; border-color: currentColor; }

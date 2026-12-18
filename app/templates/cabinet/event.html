@@ -1,0 +1,73 @@
+{% extends "cabinet/base.html" %}
+{% block title %}{{ ev.title }}: продажи · {{ settings.site_name }}{% endblock %}
+{% block main %}
+<p class="label"><a href="/cabinet">← Мои мероприятия</a></p>
+<h1>{{ ev.title }}</h1>
+<p>{{ fmt.date_long(ev.starts_at, ev.timezone) }} · {{ ev.venue }}{% if not ev.published %} · <span class="muted">скрыто с афиши</span>{% endif %}</p>
+<p class="actions"><a class="btn btn-line btn-small" href="/cabinet/events/{{ ev.id }}/edit">Изменить</a>
+  {% if ev.published %}<a class="btn btn-line btn-small" href="/events/{{ ev.id }}">Страница на афише</a>{% endif %}
+  <a class="btn btn-line btn-small" href="/cabinet/events/{{ ev.id }}/export.csv">Скачать список покупателей (CSV)</a></p>
+{% if msg == "cancelled" %}<p class="notice ok">Заказ отменён, его билеты больше не действуют. Деньги верните в кабинете платёжного сервиса.</p>{% endif %}
+{% if msg == "not_cancelled" %}<p class="notice bad">Этот заказ уже нельзя отменить.</p>{% endif %}
+{% if msg == "resent" %}<p class="notice ok">Письмо с билетами поставлено в очередь.</p>{% endif %}
+
+<div class="stats">
+  <div><span class="label">Оплачено</span><b>{{ fmt.money(revenue) }}</b></div>
+  <div><span class="label">Продано</span><b>{{ types | sum(attribute="sold") }} из {{ types | sum(attribute="quota") }}</b></div>
+  <div><span class="label">Прошли на вход</span><b>{{ checked_in }}</b></div>
+</div>
+
+<h2>По типам билетов</h2>
+<div class="table-scroll">
+<table class="grid-table">
+  <thead><tr><th>Тип</th><th class="r">Цена</th><th class="r">Продано</th><th class="r">В брони</th><th class="r">Осталось</th></tr></thead>
+  <tbody>{% for t in types %}<tr><td>{{ t.name }}</td><td class="r">{{ fmt.money(t.price) }}</td><td class="r">{{ t.sold }}</td><td class="r">{{ t.held }}</td><td class="r">{{ t.quota - t.taken }} из {{ t.quota }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+
+<h2 id="orders">Заказы</h2>
+{% if orders %}
+<div class="table-scroll">
+<table class="grid-table">
+  <thead><tr><th>№</th><th>Покупатель</th><th>Билеты</th><th class="r">Сумма</th><th>Статус</th><th></th></tr></thead>
+  <tbody>
+  {% for o in orders %}
+  <tr>
+    <td class="num">{{ o.id }}</td>
+    <td>{{ o.buyer_name }}<br><span class="muted">{{ o.buyer_email }}</span></td>
+    <td>{{ o.what }}{% if o.used %}<br><span class="muted">прошли: {{ o.used }}</span>{% endif %}</td>
+    <td class="r">{{ fmt.money(o.total) }}</td>
+    <td><span class="status {{ o.status }}">{{ {"reserved": "бронь", "paid": "оплачен", "cancelled": "отменён", "needs_review": "разобрать вручную"}[o.status] }}</span>
+      {% if o.status == "needs_review" %}<br><span class="muted" style="font-size:14px">Оплата пришла после брони, мест нет. Верните деньги или добавьте место и отмените заказ.</span>{% endif %}</td>
+    <td><div class="actions">
+      {% if o.status == "paid" %}
+      <form method="post" action="/cabinet/events/{{ ev.id }}/orders/{{ o.id }}/resend"><button class="btn btn-line btn-small" type="submit">Отправить билеты ещё раз</button></form>
+      {% endif %}
+      {% if o.status in ("paid", "reserved", "needs_review") %}
+      <form method="post" action="/cabinet/events/{{ ev.id }}/orders/{{ o.id }}/cancel" onsubmit="return confirm('Отменить заказ {{ o.id }}? Билеты перестанут действовать. Деньги нужно вернуть вручную в кабинете платёжного сервиса.')"><button class="btn btn-danger btn-small" type="submit">Отменить</button></form>
+      {% endif %}
+    </div></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">Заказов пока нет.</p>{% endif %}
+
+<h2 id="scanners">Ссылки для контролёров</h2>
+<p class="muted">Откройте ссылку на телефоне контролёра: по ней работает сканер только этого мероприятия. После вечера ссылку отключите.</p>
+{% if links %}
+<ul class="ticket-list" style="max-width:none">
+  {% for l in links %}
+  <li><span><b>{{ l.label }}</b><br>
+    {% if l.disabled_at %}<span class="muted">отключена</span>{% else %}<span class="mono" style="font-size:14px;word-break:break-all">{{ settings.base_url }}/scan/{{ l.token }}</span>{% endif %}</span>
+    {% if not l.disabled_at %}<form method="post" action="/cabinet/events/{{ ev.id }}/scanners/{{ l.id }}/disable"><button class="btn btn-danger btn-small" type="submit">Отключить</button></form>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+<form method="post" action="/cabinet/events/{{ ev.id }}/scanners" class="typerow" style="grid-template-columns:1fr auto">
+  <div><label for="label">Название входа</label><input type="text" id="label" name="label" placeholder="Например, Главный вход"></div>
+  <button class="btn" type="submit">Создать ссылку</button>
+</form>
+{% endblock %}

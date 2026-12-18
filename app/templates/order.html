@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Заказ {{ o.id }} · {{ settings.site_name }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% if o.status == "reserved" and not payment_failed and not pay_error %}<meta http-equiv="refresh" content="4">{% endif %}{% endblock %}
+{% block main %}
+<p class="label">Заказ {{ o.id }} · <span class="status {{ o.status }}">{{ {"reserved": "ждёт оплаты", "paid": "оплачен", "expired": "бронь истекла", "cancelled": "отменён", "needs_review": "разбирается"}[o.status] }}</span></p>
+<h1>{{ o.title }}</h1>
+<p>{{ fmt.date_long(o.starts_at, o.timezone) }}<br>{{ o.venue }}{% if o.address %}, {{ o.address }}{% endif %}</p>
+
+{% if o.status == "paid" %}
+  <p class="notice ok">Заказ оплачен. Билеты отправлены на {{ o.buyer_email }}. Они же здесь: покажите QR-код на входе.</p>
+  <ul class="ticket-list">
+    {% for t in tickets %}
+    <li><span><b>{{ t.name }}</b><br><span class="mono">{{ t.code }}</span></span>
+      {% if t.status == "valid" %}<a class="btn btn-small" href="/order/{{ o.access_token }}/ticket/{{ t.code }}">Открыть билет</a>
+      {% else %}<span class="status {{ t.status }}">{{ {"used": "прошёл", "cancelled": "отменён"}[t.status] }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+{% elif o.status == "reserved" %}
+  {% if pay_error %}
+    <p class="notice bad">Платёжный сервис не ответил. Билеты пока отложены за вами, попробуйте оплатить ещё раз через минуту.</p>
+  {% elif payment_failed %}
+    <p class="notice bad">Оплата не прошла, деньги не списаны. Билеты пока отложены за вами до {{ fmt.time(o.expires_at, o.timezone) }}.</p>
+  {% else %}
+    <p class="notice">Ждём подтверждения оплаты от платёжного сервиса. Обычно это несколько секунд, страница обновится сама.</p>
+  {% endif %}
+  {% if pay_error or payment_failed %}
+  <form method="post" action="/order/{{ o.access_token }}/pay" data-once><button class="btn" type="submit">Оплатить {{ fmt.money(o.total) }}</button></form>
+  <script src="/static/once.js" defer></script>
+  {% endif %}
+{% elif o.status == "expired" %}
+  <p class="notice bad">Бронь истекла: оплата не пришла за {{ settings.hold_minutes }} минут, билеты вернулись в продажу. Если деньги списались, напишите организатору: {{ o.org_email }}.</p>
+  <p><a class="btn" href="/events/{{ o.event_id }}#tickets">Выбрать билеты заново</a></p>
+{% elif o.status == "needs_review" %}
+  <p class="notice bad">Оплата пришла после окончания брони, а билеты за это время закончились. Организатор уже знает и свяжется с вами: {{ o.org_email }}.</p>
+{% elif o.status == "cancelled" %}
+  <p class="notice">Заказ отменён организатором. Вопросы: {{ o.org_email }}.</p>
+{% endif %}
+
+<table class="summary">
+  {% for i in items %}<tr><td>{{ i.name }}, {{ i.qty }} × {{ fmt.money(i.price) }}</td><td>{{ fmt.money(i.qty * i.price) }}</td></tr>{% endfor %}
+  <tr class="total"><td>Сумма</td><td>{{ fmt.money(o.total) }}</td></tr>
+</table>
+<p class="muted">Покупатель: {{ o.buyer_name }}, {{ o.buyer_email }}. Вопросы по заказу: {{ o.org_name }}, {{ o.org_email }}.</p>
+{% endblock %}

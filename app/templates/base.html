@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ settings.site_name }}{% endblock %}</title>
+<meta name="description" content="{% block description %}Билеты на лекции, концерты и мастер-классы в небольших залах.{% endblock %}">
+{% block meta %}{% endblock %}
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">{{ settings.site_name }}</a>
+    <nav>{% block nav %}<a href="/">Афиша</a>{% endblock %}</nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+  {% block main %}{% endblock %}
+  </div>
+</main>
+<footer class="foot"><div class="wrap">{% block foot %}{{ settings.site_name }}: билеты на небольшие мероприятия. Учебный проект курса «Вайбкодинг».{% endblock %}</div></footer>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.title }}, {{ fmt.date_short(ev.starts_at, ev.timezone) }} · {{ settings.site_name }}{% endblock %}
+{% block description %}{{ ev.description[:160] }}{% endblock %}
+{% block meta %}
+<meta property="og:title" content="{{ ev.title }}, {{ fmt.date_short(ev.starts_at, ev.timezone) }}">
+<meta property="og:description" content="{{ ev.venue }}. {{ ev.description[:140] }}">
+{% endblock %}
+{% block main %}
+<div class="event-head">
+  <div>
+    <p class="label">{{ ev.org_name }}</p>
+    <h1>{{ ev.title }}</h1>
+  </div>
+  <dl class="facts">
+    <div><dt>Когда</dt><dd>{{ fmt.date_long(ev.starts_at, ev.timezone) }}</dd></div>
+    <div><dt>Где</dt><dd>{{ ev.venue }}{% if ev.address %}<br><span class="muted">{{ ev.address }}</span>{% endif %}</dd></div>
+    <div><dt>Длится</dt><dd>{{ ev.duration_minutes }} минут</dd></div>
+  </dl>
+</div>
+
+<section id="tickets">
+  <h2>Билеты</h2>
+  {% if error == "soldout" %}<p class="notice bad">Пока вы выбирали, билетов этого типа стало меньше. Посмотрите, что осталось.</p>{% endif %}
+  {% if error == "choose" %}<p class="notice bad">Выберите количество билетов.</p>{% endif %}
+  {% set any_left = types | selectattr("left", "gt", 0) | list %}
+  {% if any_left %}
+  <form method="get" action="/events/{{ ev.id }}/checkout">
+    <table class="types">
+      <thead><tr><th>Тип</th><th class="r">Цена</th><th class="r hide-s">Осталось</th><th class="r">Сколько</th></tr></thead>
+      <tbody>
+      {% for t in types %}
+      <tr>
+        <td class="name">{{ t.name }}</td>
+        <td class="r num">{{ fmt.money(t.price) }}</td>
+        <td class="r num hide-s">{% if t.left > 0 %}{{ t.left }}{% else %}нет{% endif %}</td>
+        <td class="r">
+          {% if t.left > 0 %}
+          <select id="q{{ t.id }}" name="q{{ t.id }}" aria-label="Количество, {{ t.name }}">
+            {% set preselect = 1 if any_left | length == 1 else 0 %}
+            {% for n in range(0, [t.left, max_per_type] | min + 1) %}<option value="{{ n }}"{% if n == preselect %} selected{% endif %}>{{ n }}</option>{% endfor %}
+          </select>
+          {% else %}<span class="muted">нет</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <button class="btn" type="submit">Купить</button>
+  </form>
+  {% else %}
+  <p class="soldout">Мест нет</p>
+  {% endif %}
+</section>
+
+{% if ev.description %}
+<section class="about">
+  <h2>О мероприятии</h2>
+  {% for para in ev.description.split("\n\n") %}<p>{{ para }}</p>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

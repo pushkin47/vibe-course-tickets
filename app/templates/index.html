@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block main %}
+<p class="label">Афиша</p>
+<h1>Ближайшие мероприятия</h1>
+{% if events %}
+<ol class="programme">
+  {% for e in events %}
+  <li>
+    <article class="row">
+      <div class="date" aria-label="{{ fmt.date_long(e.starts_at, e.timezone) }}">
+        <span class="d">{{ fmt.day_num(e.starts_at, e.timezone) }}</span>
+        <span class="m">{{ fmt.month_short(e.starts_at, e.timezone) }}</span>
+        <span class="w">{{ fmt.weekday(e.starts_at, e.timezone) }} {{ fmt.time(e.starts_at, e.timezone) }}</span>
+      </div>
+      <div>
+        <h2><a href="/events/{{ e.id }}">{{ e.title }}</a></h2>
+        <p class="place">{{ e.venue }}</p>
+      </div>
+      <div class="buy">
+        {% if e.left and e.left > 0 %}
+          <span class="price">от {{ fmt.money(e.price_from) }}</span>
+          <a class="btn" href="/events/{{ e.id }}#tickets">Билеты</a>
+        {% else %}
+          <span class="soldout">Мест нет</span>
+        {% endif %}
+      </div>
+    </article>
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="muted">Скоро здесь появятся новые мероприятия.</p>
+{% endif %}
+{% endblock %}

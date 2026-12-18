@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Билет · {{ o.title }}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<p><a href="/order/{{ o.access_token }}">← Все билеты заказа</a></p>
+<div class="ticket">
+  <p class="label">{{ t.name }}{% if t.status != "valid" %} · <span class="status {{ t.status }}">{{ {"used": "прошёл", "cancelled": "отменён"}[t.status] }}</span>{% endif %}</p>
+  <h1 style="font-size:28px">{{ o.title }}</h1>
+  <p>{{ fmt.date_long(o.starts_at, o.timezone) }}<br>{{ o.venue }}{% if o.address %}, {{ o.address }}{% endif %}</p>
+  <p class="muted">{{ o.buyer_name }}</p>
+  <div class="stub">
+    {{ qr_svg | safe }}
+    <p class="code">{{ t.code }}</p>
+    <p class="muted" style="margin:0">Покажите QR-код на входе. Если камера не прочитает, контролёр введёт код.</p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+# Домен берётся из .env (DOMAIN, например tickets.example.com). Сертификат HTTPS Caddy получает и продлевает сам.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		# Камера разрешена только самой странице сканера этого сайта.
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Учебный платёжный шлюз. С настоящим платёжным сервисом этот блок удаляют.
+	handle_path /gateway/* {
+		reverse_proxy gateway:8101
+	}
+
+	# Уведомления об оплате принимаются только от шлюза внутри Docker (WEBHOOK_URL=http://app:8100/...),
+	# снаружи этот адрес закрыт. С настоящим сервисом этот блок убирают: его уведомления приходят из интернета.
+	handle /api/payments/webhook {
+		respond 404
+	}
+
+	handle {
+		reverse_proxy app:8100
+	}
+}

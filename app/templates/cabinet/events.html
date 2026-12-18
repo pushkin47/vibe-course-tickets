@@ -1,0 +1,26 @@
+{% extends "cabinet/base.html" %}
+{% block title %}Мои мероприятия · {{ settings.site_name }}{% endblock %}
+{% block main %}
+<p class="label">{{ org.name }}</p>
+<h1>Мои мероприятия</h1>
+<p><a class="btn" href="/cabinet/events/new">Новое мероприятие</a></p>
+{% if events %}
+<div class="table-scroll">
+<table class="grid-table">
+  <thead><tr><th>Когда</th><th>Мероприятие</th><th class="r">Занято</th><th class="r">Оплачено</th><th></th></tr></thead>
+  <tbody>
+  {% for e in events %}
+  <tr>
+    <td class="num">{{ fmt.date_short(e.starts_at, e.timezone) }}, {{ fmt.time(e.starts_at, e.timezone) }}</td>
+    <td><a href="/cabinet/events/{{ e.id }}">{{ e.title }}</a>{% if not e.published %} <span class="muted">(скрыто)</span>{% endif %}
+      {% if e.review %}<br><span class="status needs_review">разобрать вручную: {{ e.review }}</span>{% endif %}</td>
+    <td class="r">{{ e.taken }} из {{ e.quota }}</td>
+    <td class="r">{{ fmt.money(e.revenue) }}</td>
+    <td><a href="/cabinet/events/{{ e.id }}/edit">Изменить</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}<p class="muted">Мероприятий пока нет.</p>{% endif %}
+{% endblock %}

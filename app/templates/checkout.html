@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Оформление: {{ ev.title }} · {{ settings.site_name }}{% endblock %}
+{% block main %}
+<ol class="steps" aria-label="Шаги покупки"><li>Билеты</li><li aria-current="step">Данные</li><li>Оплата</li></ol>
+<p class="label">{{ fmt.date_long(ev.starts_at, ev.timezone) }} · {{ ev.venue }}</p>
+<h1>{{ ev.title }}</h1>
+
+<table class="summary">
+  {% for l in lines %}
+  <tr><td>{{ l.name }}, {{ l.qty }} × {{ fmt.money(l.price) }}</td><td>{{ fmt.money(l.sum) }}</td></tr>
+  {% endfor %}
+  <tr class="total"><td>К оплате</td><td>{{ fmt.money(total) }}</td></tr>
+</table>
+<p><a href="/events/{{ ev.id }}#tickets">Изменить билеты</a></p>
+
+<form method="post" action="/events/{{ ev.id }}/checkout" novalidate data-once>
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  {% for type_id, qty in chosen.items() %}<input type="hidden" name="q{{ type_id }}" value="{{ qty }}">{% endfor %}
+  <div class="field{% if errors.name %} has-err{% endif %}">
+    <label for="name">Имя и фамилия</label>
+    <input type="text" id="name" name="name" value="{{ values.name or '' }}" autocomplete="name" required{% if errors.name %} aria-describedby="name-err" aria-invalid="true"{% endif %}>
+    {% if errors.name %}<p class="err" id="name-err">{{ errors.name }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.email %} has-err{% endif %}">
+    <label for="email">Почта: сюда придут билеты</label>
+    <input type="email" id="email" name="email" value="{{ values.email or '' }}" autocomplete="email" inputmode="email" required{% if errors.email %} aria-describedby="email-err" aria-invalid="true"{% endif %}>
+    {% if errors.email %}<p class="err" id="email-err">{{ errors.email }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.agree %} has-err{% endif %}">
+    <label class="check"><input type="checkbox" name="agree" value="1" required> <span>Согласен с условиями покупки и возврата билетов и с обработкой имени и почты для отправки билетов</span></label>
+    {% if errors.agree %}<p class="err">{{ errors.agree }}</p>{% endif %}
+  </div>
+  <p class="muted">После нажатия «Оплатить» билеты {{ settings.hold_minutes }} минут отложены за вами, пока вы платите.</p>
+  <button class="btn" type="submit">Оплатить {{ fmt.money(total) }}</button>
+</form>
+<script src="/static/once.js" defer></script>
+{% endblock %}

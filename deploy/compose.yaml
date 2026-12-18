@@ -1,0 +1,72 @@
+# Сервис билетов на сервере. Запуск и обновление: ./deploy/deploy.sh
+# Наружу открыт только Caddy (80 и 443). База, сервис, шлюз и worker видны только друг другу во внутренней сети.
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?заполните DOMAIN в .env}
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data        # сертификаты HTTPS, не удаляйте
+      - caddy_config:/config
+    depends_on:
+      - app
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tickets
+      POSTGRES_USER: tickets
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?заполните POSTGRES_PASSWORD в .env}
+    # Данные базы в именованном томе: он переживает пересоздание контейнеров при выкладке.
+    # Порт базы наружу не публикуем: к ней ходят только app и worker.
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tickets -d tickets"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env
+    expose:
+      - "8100"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build: ..
+    restart: unless-stopped
+    env_file: ../.env
+    command: ["python", "-m", "app.worker"]
+    healthcheck:
+      disable: true   # у worker нет веб-адреса; проверка образа рассчитана на app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Учебный платёжный шлюз. С настоящим платёжным сервисом этот блок удаляют.
+  gateway:
+    build: ../gateway
+    restart: unless-stopped
+    env_file: ../.env
+    expose:
+      - "8101"
+    volumes:
+      - gateway_data:/data
+
+volumes:
+  db_data:        # база: заказы и билеты. Никогда не удаляйте (docker compose down -v удалит!)
+  caddy_data:
+  caddy_config:
+  gateway_data:

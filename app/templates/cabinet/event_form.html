@@ -1,0 +1,49 @@
+{% extends "cabinet/base.html" %}
+{% block title %}{% if ev %}Изменить мероприятие{% else %}Новое мероприятие{% endif %} · {{ settings.site_name }}{% endblock %}
+{% block main %}
+<p class="label"><a href="{% if ev %}/cabinet/events/{{ ev.id }}{% else %}/cabinet{% endif %}">← Назад</a></p>
+<h1>{% if ev %}Изменить мероприятие{% else %}Новое мероприятие{% endif %}</h1>
+{% if err %}<p class="notice bad" role="alert">Проверьте отмеченные поля.{% if err.types %} {{ err.types }}{% endif %}</p>{% endif %}
+<form method="post" action="{% if ev %}/cabinet/events/{{ ev.id }}/edit{% else %}/cabinet/events/new{% endif %}">
+  {% macro field(name, label, type="text", hint="") %}
+  <div class="field{% if err[name] %} has-err{% endif %}">
+    <label for="{{ name }}">{{ label }}</label>
+    <input type="{{ type }}" id="{{ name }}" name="{{ name }}" value="{{ v[name] or '' }}">
+    {% if hint %}<p class="muted" style="font-size:15px;margin:6px 0 0">{{ hint }}</p>{% endif %}
+    {% if err[name] %}<p class="err">{{ err[name] }}</p>{% endif %}
+  </div>
+  {% endmacro %}
+  {{ field("title", "Название") }}
+  {{ field("date", "Дата", "date") }}
+  {{ field("time", "Начало", "time") }}
+  {{ field("timezone", "Часовой пояс", hint="Например Europe/Berlin, Asia/Almaty, UTC. В нём показывается время и считаются итоги дня.") }}
+  {{ field("duration", "Длительность, минут", "number") }}
+  {{ field("venue", "Площадка") }}
+  {{ field("address", "Адрес и как добраться") }}
+  <div class="field" style="max-width:720px"><label for="description">Описание: что будет и для кого</label>
+    <textarea id="description" name="description">{{ v.description or '' }}</textarea>
+    <p class="muted" style="font-size:15px;margin:6px 0 0">Абзацы разделяйте пустой строкой.</p></div>
+  <div class="field"><label class="check"><input type="checkbox" name="published" value="1"{% if v.published %} checked{% endif %}> <span>Показывать на афише</span></label></div>
+
+  <h2>Типы билетов</h2>
+  <p class="muted">Изменённая цена действует для новых заказов. Количество нельзя сделать меньше уже занятого.</p>
+  {% for t in types %}
+  <div class="typerow">
+    <input type="hidden" name="type_id" value="{{ t.id or '' }}">
+    <div><label for="tn{{ loop.index0 }}">Название</label><input type="text" id="tn{{ loop.index0 }}" name="type_name" value="{{ t.name }}"></div>
+    <div><label for="tp{{ loop.index0 }}">Цена</label><input type="number" min="0" id="tp{{ loop.index0 }}" name="type_price" value="{{ t.price }}"></div>
+    <div><label for="tq{{ loop.index0 }}">Всего</label><input type="number" min="0" id="tq{{ loop.index0 }}" name="type_quota" value="{{ t.quota }}"></div>
+    <div>{% if t.id %}<label class="check" style="min-height:48px;align-items:center"><input type="checkbox" name="type_delete" value="{{ loop.index0 }}"> <span>Удалить</span></label>{% endif %}</div>
+    {% if err["type" ~ loop.index0] %}<p class="err" style="grid-column:1/-1">{{ err["type" ~ loop.index0] }}</p>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="typerow">
+    <input type="hidden" name="type_id" value="">
+    <div><label for="tn-new">Новый тип</label><input type="text" id="tn-new" name="type_name" placeholder="Например, Студенческий"></div>
+    <div><label for="tp-new">Цена</label><input type="number" min="0" id="tp-new" name="type_price"></div>
+    <div><label for="tq-new">Всего</label><input type="number" min="0" id="tq-new" name="type_quota"></div>
+    <div></div>
+  </div>
+  <p style="margin-top:24px"><button class="btn" type="submit">Сохранить</button></p>
+</form>
+{% endblock %}

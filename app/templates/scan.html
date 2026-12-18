@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Сканер · {{ link.title }}</title>
+<link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/scan.css">
+</head>
+<body class="scan" data-token="{{ token }}">
+<header class="scan-top">
+  <p class="label" style="margin:0">{{ link.label }} · {{ fmt.date_short(link.starts_at, link.timezone) }}, {{ fmt.time(link.starts_at, link.timezone) }}</p>
+  <p class="scan-title">{{ link.title }}</p>
+</header>
+<section class="camera" id="camera">
+  <video id="video" playsinline muted></video>
+  <canvas id="canvas" hidden></canvas>
+  <p class="camera-msg" id="camera-msg">Нажмите «Включить камеру» и наведите её на QR-код билета.</p>
+  <button class="btn" id="start" type="button">Включить камеру</button>
+</section>
+<form class="manual" id="manual">
+  <label for="code">Или введите код с билета</label>
+  <div class="manual-row"><input type="text" id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="7KQ2-M9XA-…"><button class="btn" type="submit">Проверить</button></div>
+</form>
+<div class="result" id="result" hidden role="status" aria-live="assertive">
+  <div class="sign" id="sign" aria-hidden="true"></div>
+  <p class="result-title" id="result-title"></p>
+  <p class="result-detail" id="result-detail"></p>
+  <div class="result-actions"><button class="btn" id="retry" type="button" hidden>Повторить</button><button class="btn btn-line" id="next" type="button">Следующий</button></div>
+</div>
+<script src="/static/vendor/jsQR.js" defer></script>
+<script src="/static/scan.js" defer></script>
+</body>
+</html>
