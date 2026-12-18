@@ -15,10 +15,10 @@ ls -lt ~/backups/tickets | head
 
 ```bash
 set -a; . ./.env; set +a
-docker run --rm -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" -e AWS_DEFAULT_REGION=us-east-1 \
+docker run --rm -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" -e AWS_DEFAULT_REGION="${S3_REGION:-us-east-1}" -e AWS_REQUEST_CHECKSUM_CALCULATION=when_required -e AWS_RESPONSE_CHECKSUM_VALIDATION=when_required \
   amazon/aws-cli --endpoint-url "$S3_ENDPOINT" s3 ls "s3://$S3_BUCKET/tickets/"
 mkdir -p ~/restore
-docker run --rm -v ~/restore:/out -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" -e AWS_DEFAULT_REGION=us-east-1 \
+docker run --rm -v ~/restore:/out -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" -e AWS_DEFAULT_REGION="${S3_REGION:-us-east-1}" -e AWS_REQUEST_CHECKSUM_CALCULATION=when_required -e AWS_RESPONSE_CHECKSUM_VALIDATION=when_required \
   amazon/aws-cli --endpoint-url "$S3_ENDPOINT" s3 cp "s3://$S3_BUCKET/tickets/ИМЯ-ФАЙЛА.sql.gz" /out/
 ```
 

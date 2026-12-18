@@ -30,7 +30,10 @@ ls -1t "$DIR"/tickets-*.sql.gz | tail -n +8 | xargs -r rm --
 
 if [ -n "${S3_BUCKET:-}" ]; then
   # aws-cli из официального образа: на сервер ничего не ставим. Ключи только из .env.
-  S3=(docker run --rm -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" -e AWS_DEFAULT_REGION=us-east-1
+  # Контрольные суммы только когда требуются: новые aws-cli 2 по умолчанию шлют заголовки, которые
+  # S3-совместимые хранилища (Timeweb Cloud, Beget) не принимают. Регион из .env: ru-1 у Timeweb Cloud, ru1 у Beget.
+  S3=(docker run --rm -e AWS_ACCESS_KEY_ID="$S3_ACCESS_KEY" -e AWS_SECRET_ACCESS_KEY="$S3_SECRET_KEY" -e AWS_DEFAULT_REGION="${S3_REGION:-us-east-1}"
+      -e AWS_REQUEST_CHECKSUM_CALCULATION=when_required -e AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
       -v "$DIR:/backups:ro" amazon/aws-cli --endpoint-url "$S3_ENDPOINT")
   "${S3[@]}" s3 cp "/backups/$(basename "$FILE")" "s3://$S3_BUCKET/tickets/" >/dev/null || alert "не удалось отправить копию в S3"
   echo "отправлено в s3://$S3_BUCKET/tickets/$(basename "$FILE")"
